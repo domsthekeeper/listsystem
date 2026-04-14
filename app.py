@@ -25,7 +25,7 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-st.title("📊 LGU Voter Dashboard")
+st.title("📊 Voter Extractor")
 
 # =========================
 # CLEANING
