@@ -242,10 +242,24 @@ def process_pdf(file):
 # =========================
 def generate_excel(df, split_df):
     output = BytesIO()
-    with pd.ExcelWriter(output, engine="xlsxwriter") as writer:
-        df.to_excel(writer, "Raw", index=False)
-        split_df.to_excel(writer, "Split", index=False)
-    return output.getvalue()
+
+    # Try xlsxwriter
+    try:
+        with pd.ExcelWriter(output, engine="xlsxwriter") as writer:
+            df.to_excel(writer, sheet_name="Raw", index=False)
+            split_df.to_excel(writer, sheet_name="Split", index=False)
+        return output.getvalue()
+    except Exception as e:
+        pass
+
+    # Fallback to openpyxl
+    try:
+        with pd.ExcelWriter(output, engine="openpyxl") as writer:
+            df.to_excel(writer, sheet_name="Raw", index=False)
+            split_df.to_excel(writer, sheet_name="Split", index=False)
+        return output.getvalue()
+    except Exception as e:
+        return None
 
 # =========================
 # SQL SCRIPT
@@ -360,4 +374,14 @@ if uploaded:
 
     with r2:
         st.download_button("⬇ CSV Split", split.to_csv(index=False), "split.csv", use_container_width=True)
-        st.download_button("⬇ Excel", generate_excel(filtered_df, split), "data.xlsx", use_container_width=True)
+        excel_data = generate_excel(filtered_df, split)
+
+if excel_data:
+    st.download_button(
+        "⬇ Excel",
+        excel_data,
+        "data.xlsx",
+        use_container_width=True
+    )
+else:
+    st.error("Excel export failed. Please install required dependencies.")
