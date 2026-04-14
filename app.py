@@ -334,7 +334,13 @@ if uploaded:
         st.dataframe(filtered_df, use_container_width=True, height=400)
 
     with r:
-        st.download_button("⬇ CSV", filtered_df.to_csv(index=False), "raw.csv", use_container_width=True)
+        st.download_button(
+    "⬇ CSV",
+    filtered_df.to_csv(index=False).encode("utf-8-sig"),
+    "raw.csv",
+    use_container_width=True
+)
+        
         st.download_button("⬇ SQL Script", generate_sql(), "import.sql", use_container_width=True)
 
     st.markdown("---")
@@ -350,7 +356,12 @@ if uploaded:
         st.dataframe(split, use_container_width=True, height=400)
 
     with r2:
-        st.download_button("⬇ CSV Split", split.to_csv(index=False), "split.csv", use_container_width=True)
+        st.download_button(
+    "⬇ CSV Split",
+    split.to_csv(index=False).encode("utf-8-sig"),
+    "split.csv",
+    use_container_width=True
+)
 
         excel_data = generate_excel(filtered_df, split)
 
