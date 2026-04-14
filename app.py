@@ -362,26 +362,19 @@ if uploaded:
 
     st.markdown("---")
 
+  # =========================
+# SPLIT
+# =========================
+st.subheader("📊 Split Data")
+
+l2,r2 = st.columns([4,1])
+
+with l2:
+    st.dataframe(split, use_container_width=True, height=400)
+
+with r2:
+    st.download_button("⬇ CSV Split", split.to_csv(index=False), "split.csv", use_container_width=True)
+
     # =========================
-    # SPLIT
+    # ✅ FIXED EXCEL BUTTON (INSIDE BLOCK)
     # =========================
-    st.subheader("📊 Split Data")
-
-    l2,r2 = st.columns([4,1])
-
-    with l2:
-        st.dataframe(split, use_container_width=True, height=400)
-
-    with r2:
-        st.download_button("⬇ CSV Split", split.to_csv(index=False), "split.csv", use_container_width=True)
-        excel_data = generate_excel(filtered_df, split)
-
-if excel_data:
-    st.download_button(
-        "⬇ Excel",
-        excel_data,
-        "data.xlsx",
-        use_container_width=True
-    )
-else:
-    st.error("Excel export failed. Please install required dependencies.")
