@@ -60,16 +60,26 @@ def manual_replacements(text):
 
 def smart_fix_encoding(text):
     if not text:
-        return text,1.0
+        return text, 1.0
+
+    # ✅ If already clean → DO NOTHING
     if not is_broken_encoding(text):
-        return text,1.0
+        return text, 1.0
 
-    candidates = []
-    candidates.append(try_fix_latin1_utf8(text))
-    candidates.append(manual_replacements(text))
+    # Try latin1 → utf-8 fix ONLY if broken
+    try:
+        fixed = text.encode("latin1").decode("utf-8")
 
-    best = max(candidates, key=lambda x: (len(x[0]), x[1]))
-    return best
+        # ✅ VALIDATION: only accept if it improves text
+        if "Ã" not in fixed and len(fixed) >= len(text):
+            return fixed, 0.9
+    except:
+        pass
+
+    # Fallback: manual replacement ONLY
+    fixed_manual, score = manual_replacements(text)
+
+    return fixed_manual, score
 
 # =========================
 # NORMALIZATION
