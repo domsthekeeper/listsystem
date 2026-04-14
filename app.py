@@ -39,12 +39,6 @@ def remove_flags(text):
 def is_broken_encoding(text):
     return any(x in text for x in ["Ã", "�", "Â"])
 
-def try_fix_latin1_utf8(text):
-    try:
-        return text.encode("latin1").decode("utf-8"), 0.9
-    except:
-        return text, 0.0
-
 def manual_replacements(text):
     replacements = {
         "Ã‘": "Ñ","Ã±": "ñ",
@@ -53,33 +47,25 @@ def manual_replacements(text):
         "Ã": "Á","Ã‰": "É","Ã": "Í",
         "Ã“": "Ó","Ãš": "Ú",
     }
-    score = 0.5
     for k,v in replacements.items():
         text = text.replace(k,v)
-    return text, score
+    return text, 0.5
 
 def smart_fix_encoding(text):
     if not text:
         return text, 1.0
 
-    # ✅ If already clean → DO NOTHING
     if not is_broken_encoding(text):
         return text, 1.0
 
-    # Try latin1 → utf-8 fix ONLY if broken
     try:
         fixed = text.encode("latin1").decode("utf-8")
-
-        # ✅ VALIDATION: only accept if it improves text
         if "Ã" not in fixed and len(fixed) >= len(text):
             return fixed, 0.9
     except:
         pass
 
-    # Fallback: manual replacement ONLY
-    fixed_manual, score = manual_replacements(text)
-
-    return fixed_manual, score
+    return manual_replacements(text)
 
 # =========================
 # NORMALIZATION
@@ -129,13 +115,10 @@ def extract_headers(lines):
 
         if line.startswith("BARANGAY"):
             barangay = normalize(line.split(":")[-1])
-
         elif "CITY / MUNICIPALITY" in line:
             city = normalize(line.split(":")[-1])
-
         elif line.startswith("PROVINCE"):
             province = normalize(line.split(":")[-1])
-
         elif line.startswith("Prec"):
             m = re.search(r'Prec\s*:\s*([A-Z0-9]+)', line)
             if m:
@@ -242,24 +225,19 @@ def process_pdf(file):
 # =========================
 def generate_excel(df, split_df):
     output = BytesIO()
-
-    # Try xlsxwriter
     try:
         with pd.ExcelWriter(output, engine="xlsxwriter") as writer:
             df.to_excel(writer, sheet_name="Raw", index=False)
             split_df.to_excel(writer, sheet_name="Split", index=False)
         return output.getvalue()
-    except Exception as e:
-        pass
-
-    # Fallback to openpyxl
-    try:
-        with pd.ExcelWriter(output, engine="openpyxl") as writer:
-            df.to_excel(writer, sheet_name="Raw", index=False)
-            split_df.to_excel(writer, sheet_name="Split", index=False)
-        return output.getvalue()
-    except Exception as e:
-        return None
+    except:
+        try:
+            with pd.ExcelWriter(output, engine="openpyxl") as writer:
+                df.to_excel(writer, sheet_name="Raw", index=False)
+                split_df.to_excel(writer, sheet_name="Split", index=False)
+            return output.getvalue()
+        except:
+            return None
 
 # =========================
 # SQL SCRIPT
@@ -303,14 +281,13 @@ if uploaded:
     df = df.drop_duplicates("hash_key")
 
     # =========================
-    # 🔍 SEARCH + FILTER
+    # FILTERS
     # =========================
     st.subheader("🔍 Search & Filters")
 
     colf1, colf2, colf3, colf4 = st.columns(4)
 
     search_name = colf1.text_input("Search Name")
-
     barangay_filter = colf2.multiselect("Barangay", sorted(df["barangay"].unique()))
     prec_filter = colf3.multiselect("Precinct", sorted(df["prec"].unique()))
     purok_filter = colf4.multiselect("Purok", sorted(df["voters_address"].unique()))
@@ -362,19 +339,22 @@ if uploaded:
 
     st.markdown("---")
 
-  # =========================
-# SPLIT
-# =========================
-st.subheader("📊 Split Data")
-
-l2,r2 = st.columns([4,1])
-
-with l2:
-    st.dataframe(split, use_container_width=True, height=400)
-
-with r2:
-    st.download_button("⬇ CSV Split", split.to_csv(index=False), "split.csv", use_container_width=True)
-
     # =========================
-    # ✅ FIXED EXCEL BUTTON (INSIDE BLOCK)
+    # SPLIT
     # =========================
+    st.subheader("📊 Split Data")
+
+    l2,r2 = st.columns([4,1])
+
+    with l2:
+        st.dataframe(split, use_container_width=True, height=400)
+
+    with r2:
+        st.download_button("⬇ CSV Split", split.to_csv(index=False), "split.csv", use_container_width=True)
+
+        excel_data = generate_excel(filtered_df, split)
+
+        if excel_data is not None:
+            st.download_button("⬇ Excel", excel_data, "data.xlsx", use_container_width=True)
+        else:
+            st.error("Excel export failed.")
